@@ -132,7 +132,7 @@ const MONTHS_SHORT=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct",
 const MONTHS_FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const DAYS_SHORT=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const WEB3FORMS_KEY="dca6d17a-910e-4624-a510-2ba0ca26e798"; // Paste your key from https://web3forms.com
-const KEY="bb_v14",$=s=>document.querySelector(s);
+const KEY="bb_v15",$=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const seed=()=>({
@@ -393,6 +393,7 @@ function pick(id){
 /* BOOKING */
 let calView=(()=>{const d=new Date();return{year:d.getFullYear(),month:d.getMonth()}})();
 let phoneInvalid=false;
+let emailInvalid=false;
 let styleInvalid=false;
 let D=nd();
 
@@ -400,8 +401,9 @@ function nd(){
   const d=new Date();
   calView={year:d.getFullYear(),month:d.getMonth()};
   phoneInvalid=false;
+  emailInvalid=false;
   styleInvalid=false;
-  return{step:0,shop:"",services:[],style:"",date:"",time:"",name:"",phone:"",notes:"",done:null};
+  return{step:0,shop:"",services:[],style:"",date:"",time:"",name:"",phone:"",email:"",notes:"",done:null};
 }
 const steps=()=>["shop","service","date","time","details","review"];
 const opt=(k,v,html)=>`<button type="button" class="opt ${D[k]===v?"sel":""}" data-k="${k}" data-v="${esc(v)}">${html}</button>`;
@@ -509,6 +511,9 @@ function vBook(){
     <label for="p">Phone number (10 digits)</label>
     <input id="p" class="${phoneInvalid?"input-invalid":""}" type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" value="${esc(D.phone)}" oninput="onPhoneInput(this)" autocomplete="tel" placeholder="Enter 10-digit mobile number">
     <div class="field-err" id="phoneErr" role="alert">${phoneInvalid?"Please enter valid phone number":""}</div>
+    <label for="em">Email address</label>
+    <input id="em" class="${emailInvalid?"input-invalid":""}" type="email" value="${esc(D.email)}" oninput="onEmailInput(this)" autocomplete="email" placeholder="Enter your email address">
+    <div class="field-err" id="emailErr" role="alert">${emailInvalid?"Please enter a valid email address":""}</div>
     ${hasHairStyling?`<label for="st">Hair styling preference</label><input id="st" class="${styleInvalid?"input-invalid":""}" value="${esc(D.style)}" oninput="onStyleInput(this)" placeholder="e.g. Low Fade, Textured Crop, Pompadour, Classic Taper"><div class="field-err" id="styleErr" role="alert">${styleInvalid?"Please specify your hair styling preference.":""}</div>`:""}
     <label for="o">Additional notes (optional)</label>
     <input id="o" value="${esc(D.notes)}" oninput="D.notes=this.value" placeholder="e.g. short on top, light beard trim">`;
@@ -530,6 +535,16 @@ function onPhoneInput(el){
   }
 }
 
+function onEmailInput(el){
+  D.email=el.value;
+  if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim())){
+    emailInvalid=false;
+    el.classList.remove("input-invalid");
+    const ee=$("#emailErr");
+    if(ee)ee.textContent="";
+  }
+}
+
 function onStyleInput(el){
   D.style=el.value;
   if(el.value.trim()){
@@ -545,10 +560,10 @@ const summary=b=>{
   const showStyle=b.services.includes("Hair styling")&&b.style.trim();
   const svcText=b.services.map(n=>`${esc(n)} (₹${s.prices[n]})`).join(", ");
   const total=totalFor(s,b.services);
-  return `<dt>Shop</dt><dd>${esc(s.name)}, ${esc(s.city)}</dd><dt>Services</dt><dd>${svcText}</dd>${showStyle?`<dt>Hair styling</dt><dd>${esc(b.style.trim())}</dd>`:""}<dt>Date</dt><dd>${fmtLongHTML(b.date)}</dd><dt>Time</dt><dd>${b.time}</dd><dt>Name</dt><dd>${esc(b.name)}</dd><dt>Phone</dt><dd>${esc(b.phone)}</dd><dt>Total Price</dt><dd>₹${total}</dd>${b.notes.trim()?`<dt>Notes</dt><dd>${esc(b.notes.trim())}</dd>`:""}`;
+  return `<dt>Shop</dt><dd>${esc(s.name)}, ${esc(s.city)}</dd><dt>Services</dt><dd>${svcText}</dd>${showStyle?`<dt>Hair styling</dt><dd>${esc(b.style.trim())}</dd>`:""}<dt>Date</dt><dd>${fmtLongHTML(b.date)}</dd><dt>Time</dt><dd>${b.time}</dd><dt>Name</dt><dd>${esc(b.name)}</dd><dt>Phone</dt><dd>${esc(b.phone)}</dd>${b.email&&b.email.trim()?`<dt>Email</dt><dd>${esc(b.email.trim())}</dd>`:""}<dt>Total Price</dt><dd>₹${total}</dd>${b.notes.trim()?`<dt>Notes</dt><dd>${esc(b.notes.trim())}</dd>`:""}`;
 };
 
-function back(){if(D.step>0){phoneInvalid=false;styleInvalid=false;D.step--;vBook()}}
+function back(){if(D.step>0){phoneInvalid=false;emailInvalid=false;styleInvalid=false;D.step--;vBook()}}
 function err(m){$("#err").textContent=m}
 
 function next(){
@@ -590,6 +605,18 @@ function next(){
       phoneInvalid=false;
       D.phone=cleanPhone;
     }
+    const cleanEmail=D.email.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)){
+      emailInvalid=true;
+      const eEl=$("#em");
+      const ee=$("#emailErr");
+      if(eEl)eEl.classList.add("input-invalid");
+      if(ee)ee.textContent="Please enter a valid email address";
+      hasErr=true;
+    }else{
+      emailInvalid=false;
+      D.email=cleanEmail;
+    }
     if(D.services.includes("Hair styling")&&!D.style.trim()){
       styleInvalid=true;
       const sEl=$("#st");
@@ -627,6 +654,9 @@ function sendBookingEmail(b){
     Time:b.time,
     Customer_Name:b.name,
     Phone:b.phone,
+    Customer_Email:b.email,
+    email:b.email,
+    replyto:b.email,
     Notes:b.notes||"None"
   };
 
@@ -659,6 +689,7 @@ function submit(){
     time:D.time,
     name:D.name.trim(),
     phone:D.phone.trim(),
+    email:D.email.trim(),
     notes:D.notes.trim()
   };
   const btn=document.querySelector(".row .btn:not(.ghost)");
