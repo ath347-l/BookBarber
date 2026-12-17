@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Book Barber</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+:root{--bg:#13110d;--panel:#1c1913;--text:#f3ecda;--muted:#a89f8a;--line:#3a3427;--blue:#e3b341;--red:#d9534a;--on:#1a1405;--bad:#ff8a80;--ok:#5fc98a;--tint:#2a2417;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 Barlow,system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;line-height:1.05;margin:0 0 .4em;letter-spacing:.2px}
+h1{font-size:clamp(2.5rem,6vw,4.2rem)}h2{font-size:2rem}h3{font-size:1.35rem}
+a{color:inherit;text-decoration:none}p{margin:0 0 1em}.muted{color:var(--muted)}
+sup{font-size:.72em;line-height:0;vertical-align:super}
+.wrap{width:min(1080px,92%);margin:auto}.narrow{width:min(660px,92%);margin:auto}
+header{background:var(--panel);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0}
+.logo{font:700 1.7rem "Barlow Condensed",sans-serif}.logo b{color:var(--red)}
+nav{display:flex;gap:4px;flex-wrap:wrap;align-items:center}nav a{padding:6px 12px;border-radius:6px;color:var(--muted);font-weight:500}nav a:hover{background:var(--tint);color:var(--text)}
+.stripe,.bar i{background:repeating-linear-gradient(-45deg,var(--red) 0 9px,var(--panel) 9px 18px,var(--blue) 18px 27px,var(--panel) 27px 36px)}
+.stripe{height:8px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn{background:var(--blue);color:var(--on);border:0;border-radius:6px;padding:11px 20px;font:600 1rem Barlow,sans-serif;cursor:pointer;transition:.15s}
+.btn:hover{filter:brightness(1.07)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}.btn:disabled{opacity:.4;cursor:not-allowed}
+input,select{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:inherit}
+label{display:block;font-weight:600;margin:14px 0 5px}
+
+/* Compact Hero + Emblem */
+.hero{display:grid;grid-template-columns:1.5fr 1fr;gap:28px;align-items:center;padding:28px 0 22px}
+.hero p{max-width:500px;color:var(--muted);font-size:1.05rem;margin-bottom:0}
+.emblem-wrap{justify-self:center;display:flex;align-items:center;justify-content:center}
+.emblem-card{width:190px;height:190px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2c2518 0%,#181510 75%);border:2px solid rgba(227,179,65,.55);box-shadow:0 12px 32px rgba(0,0,0,.45),inset 0 0 0 6px rgba(227,179,65,.08);display:flex;align-items:center;justify-content:center;position:relative}
+.emblem-card::before{content:"";position:absolute;inset:8px;border-radius:50%;border:1px dashed rgba(227,179,65,.35)}
+
+/* Search + Shops tightly coupled */
+section.blk{padding:26px 0 38px;border-top:1px solid var(--line)}
+.search-bar-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0 14px}
+.search-bar-row input{flex:1;min-width:230px;background:var(--panel);border-color:rgba(227,179,65,.45)}
+.search-bar-row select{width:auto;min-width:195px}
+.filter-status{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.filter-badge{display:inline-flex;align-items:center;gap:8px;background:var(--tint);border:1px solid var(--blue);color:var(--blue);padding:5px 12px;border-radius:6px;font-size:.92rem;font-weight:600}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;margin-top:8px}
+.card,.item{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;display:flex;flex-direction:column}
+.card .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.shop-title{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.shop-city{font-size:.9rem;color:var(--ok);font-weight:600;background:rgba(95,201,138,.12);border:1px solid rgba(95,201,138,.3);padding:1px 8px;border-radius:4px}
+.from{color:var(--red);font-weight:600;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.chip{background:var(--tint);border-radius:5px;padding:3px 10px;font-size:.9rem;border:1px solid transparent;color:var(--text)}
+.chip.style-chip{border-color:var(--line);color:var(--muted)}
+.chip.match{border-color:var(--blue);background:rgba(227,179,65,.22);color:var(--blue);font-weight:600}
+.card-actions{margin-top:auto;padding-top:12px}
+
+.styles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:16px}
+.style-card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;text-align:left;color:var(--text);font:inherit;cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.style-card:hover,.style-card:focus-visible{transform:translateY(-4px);border-color:var(--blue);background:var(--tint)}
+.style-card.active{border:2px solid var(--blue);background:var(--tint)}
+.style-card .cta{display:inline-block;margin-top:10px;color:var(--blue);font-size:.9rem;font-weight:600}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:16px}
+.bar{height:10px;border:1px solid var(--line);border-radius:5px;overflow:hidden;margin:6px 0 22px}.bar i{display:block;height:100%}
+.opts{display:grid;gap:10px}.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:13px 16px;font:inherit;cursor:pointer}
+.opt.sel{border:2px solid var(--blue);background:var(--tint);padding:12px 15px}
+.chk{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:4px;border:1.5px solid var(--muted);margin-right:10px;font-size:.85rem;font-weight:700;vertical-align:middle}
+.opt.sel .chk{background:var(--blue);border-color:var(--blue);color:var(--on)}
+.total-bar{display:flex;justify-content:space-between;align-items:center;background:var(--tint);border:1px solid rgba(227,179,65,.45);border-radius:8px;padding:11px 16px;margin-top:14px;font-weight:600}
+.total-bar .amt{color:var(--blue);font-size:1.15rem}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}.slots .opt{justify-content:center}
+.opt:disabled{opacity:.38;text-decoration:line-through;cursor:not-allowed}
+.row{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
+.err{color:var(--bad);font-weight:600;min-height:1.5em;margin:14px 0 0}
+.field-err{color:var(--bad);font-size:.92rem;font-weight:600;margin-top:6px}
+.input-invalid{border-color:var(--bad)!important}
+.sum{display:grid;grid-template-columns:auto 1fr;gap:8px 18px}.sum dt{color:var(--muted)}.sum dd{margin:0;font-weight:600}
+.page{padding:36px 0 56px}
+
+/* Custom Golden-Yellow & Green Themed Calendar */
+.cal-box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:8px}
+.cal-selected-bar{display:flex;justify-content:space-between;align-items:center;background:var(--tint);border:1px solid rgba(227,179,65,.45);border-radius:7px;padding:10px 14px;margin-bottom:10px;font-weight:600}
+.cal-selected-bar span.val{color:var(--blue);font-size:1.05rem}
+.cal-status-note{padding:9px 12px;border-radius:7px;font-size:.93rem;font-weight:600;margin-bottom:12px}
+.cal-status-note.warn{background:rgba(217,83,74,.14);border:1px solid rgba(217,83,74,.45);color:var(--bad)}
+.cal-status-note.ok{background:rgba(95,201,138,.12);border:1px solid rgba(95,201,138,.4);color:var(--ok)}
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.cal-month{font-family:"Barlow Condensed",sans-serif;font-size:1.45rem;font-weight:700;color:var(--blue);letter-spacing:.4px}
+.cal-nav{background:var(--tint);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:600}
+.cal-nav:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
+.cal-nav:disabled{opacity:.35;cursor:not-allowed}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.cal-dow{font-size:.82rem;font-weight:700;color:var(--muted);padding-bottom:6px;text-transform:uppercase}
+.cal-day{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:10px 0;font:600 .95rem Barlow,sans-serif;cursor:pointer;transition:.14s;position:relative}
+.cal-day:hover:not(:disabled){border-color:var(--blue);background:var(--tint);color:var(--blue)}
+.cal-day.today{border-color:var(--ok);box-shadow:inset 0 0 0 1px rgba(95,201,138,.45)}
+.cal-day.today::after{content:"";position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:var(--ok)}
+.cal-day.sel{background:var(--blue);color:var(--on);border-color:var(--blue);font-weight:700}
+.cal-day.sel::after{background:var(--on)}
+.cal-day:disabled{opacity:.28;cursor:not-allowed;background:transparent}
+.cal-empty{padding:10px 0}
+.cal-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:.82rem;color:var(--muted)}
+.cal-legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.dot.g{background:var(--ok)}.dot.y{background:var(--blue)}
+
+@media(max-width:760px){.hero{grid-template-columns:1fr;padding:22px 0 18px}.emblem-wrap{display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="#home">Book<b>Barber</b></a><nav id="nav"></nav></div></header>
+<div class="stripe"></div>
+<main id="app"></main>
+<script>
+const STYLES=[
+  ["Low Fade","Subtle fade around the sides."],
+  ["Textured Crop","Short, textured and easy to style."],
+  ["Pompadour","Volume on top with neat sides."],
+  ["Classic Taper","A clean and timeless finish."]
+];
+const SLOTS=[
+  {label:"10:00 AM",h:10,m:0},
+  {label:"11:00 AM",h:11,m:0},
+  {label:"12:00 PM",h:12,m:0},
+  {label:"2:00 PM",h:14,m:0},
+  {label:"3:00 PM",h:15,m:0},
+  {label:"4:00 PM",h:16,m:0},
+  {label:"5:00 PM",h:17,m:0},
+  {label:"6:00 PM",h:18,m:0}
+];
+const MONTHS_SHORT=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const MONTHS_FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DAYS_SHORT=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const OWNER_EMAIL="tadasatharva@gmail.com";
+const KEY="bb_v10",$=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const seed=()=>({
+  shops:[
+    {id:1,name:"Fresh Look Salon",city:"Pune",styles:["Classic Taper"],prices:{"Beard":70,"Haircut":110,"Hair styling":140}},
+    {id:2,name:"Sharp Edge Barbers",city:"Pune",styles:["Low Fade","Classic Taper"],prices:{"Beard":80,"Haircut":130,"Hair styling":160}},
+    {id:3,name:"The Classic Cut",city:"Pune",styles:["Pompadour","Classic Taper"],prices:{"Beard":90,"Haircut":150,"Hair styling":190}},
+    {id:4,name:"The Gentlemen’s Spot",city:"Pune",styles:["Pompadour","Textured Crop"],prices:{"Beard":100,"Haircut":180,"Hair styling":220}},
+    {id:5,name:"Fade Factory",city:"Pune",styles:["Low Fade","Textured Crop"],prices:{"Beard":120,"Haircut":200,"Hair styling":260}},
+    {id:6,name:"Urban Groom Studio",city:"Pune",styles:["Low Fade","Textured Crop","Pompadour","Classic Taper"],prices:{"Beard":130,"Haircut":230,"Hair styling":300}}
+  ],
+  bookings:[]
+});
+
+let db=null;
+try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){db=null}
+if(!db||!db.shops)db=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+
+const today=()=>{
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+};
+
+const fmt=d=>{
+  if(!d)return "";
+  const [y,m,day]=d.split("-");
+  return `${day}/${MONTHS_SHORT[parseInt(m,10)-1]}/${y}`;
+};
+
+function ordinalHTML(n){
+  const mod100=n%100;
+  let suf="th";
+  if(mod100<11||mod100>13){
+    const mod10=n%10;
+    if(mod10===1)suf="st";
+    else if(mod10===2)suf="nd";
+    else if(mod10===3)suf="rd";
+  }
+  return `${n}<sup>${suf}</sup>`;
+}
+
+const fmtLongHTML=d=>{
+  if(!d)return "";
+  const [y,m,day]=d.split("-");
+  const dayNum=parseInt(day,10);
+  const monthName=MONTHS_FULL[parseInt(m,10)-1];
+  return `${ordinalHTML(dayNum)} ${monthName} ${y}`;
+};
+
+const shop=id=>db.shops.find(s=>s.id==id);
+const from=s=>Math.min(...Object.values(s.prices));
+const maxPrice=s=>Math.max(...Object.values(s.prices));
+const totalFor=(s,svcs)=>svcs.reduce((sum,name)=>sum+(s.prices[name]||0),0);
+const taken=(id,d,t)=>db.bookings.some(b=>b.shop==id&&b.date==d&&b.time==t);
+
+function isSlotLapsed(dateStr,slotObj){
+  if(!dateStr)return false;
+  const todayStr=today();
+  if(dateStr<todayStr)return true;
+  if(dateStr>todayStr)return false;
+  const now=new Date();
+  const slotMins=slotObj.h*60+slotObj.m;
+  const nowMins=now.getHours()*60+now.getMinutes();
+  return slotMins<=nowMins+30;
+}
+
+const free=(id,d,slotObj)=>!taken(id,d,slotObj.label)&&!isSlotLapsed(d,slotObj);
+const availableSlotsFor=(id,d)=>SLOTS.filter(sl=>free(id,d,sl));
+
+function nav(){
+  $("#nav").innerHTML='<a href="#home">Home</a><a href="#book">Book</a>';
+}
+
+function route(){
+  const r=(location.hash||"#home").slice(1);
+  nav();
+  if(r==="book"){
+    vBook();
+  }else{
+    vHome();
+  }
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",route);
+
+/* HOME */
+let q="",sort="";
+function applySearch(val,scroll){
+  q=val;
+  // Reset any active price sort when typing a new search so only searched items are highlighted/prioritized
+  if(sort!==""){
+    sort="";
+    const sel=$("#sortSel");
+    if(sel)sel.value="";
+  }
+  const searchInput=$("#q");
+  if(searchInput&&searchInput.value!==q)searchInput.value=q;
+  renderFilterBar();
+  renderStyleActiveState();
+  cards();
+  if(scroll){
+    const el=$("#shops");
+    if(el)el.scrollIntoView({behavior:"smooth"});
+  }
+}
+
+function setSort(val){
+  sort=val;
+  const sel=$("#sortSel");
+  if(sel&&sel.value!==sort)sel.value=sort;
+  cards();
+}
+
+function renderFilterBar(){
+  const bar=$("#activeFilterWrap");
+  if(!bar)return;
+  const term=q.trim();
+  if(term){
+    bar.innerHTML=`<span class="filter-badge">Showing results for: "${esc(term)}"</span><button type="button" class="btn ghost" onclick="applySearch('',false)">Clear filter</button>`;
+  }else{
+    bar.innerHTML="";
+  }
+}
+
+function renderStyleActiveState(){
+  const term=q.trim().toLowerCase();
+  document.querySelectorAll(".style-card").forEach(btn=>{
+    const st=(btn.dataset.style||"").toLowerCase();
+    btn.classList.toggle("active",term!==""&&st===term);
+  });
+}
+
+function barberEmblemSVG(){
+  return `<div class="emblem-wrap" aria-hidden="true">
+    <div class="emblem-card">
+      <svg width="112" height="112" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="60" cy="20" r="2.5" fill="#e3b341"/>
+        <circle cx="48" cy="23" r="1.8" fill="#5fc98a"/>
+        <circle cx="72" cy="23" r="1.8" fill="#d9534a"/>
+        <g stroke="#e3b341" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="34" y1="36" x2="82" y2="84"/>
+          <line x1="86" y1="36" x2="38" y2="84"/>
+          <circle cx="31" cy="89" r="8" fill="#1c1913"/>
+          <circle cx="89" cy="89" r="8" fill="#1c1913"/>
+        </g>
+        <circle cx="60" cy="60" r="4.5" fill="#d9534a" stroke="#f3ecda" stroke-width="1.5"/>
+        <rect x="43" y="99" width="34" height="5" rx="2" fill="#e3b341"/>
+        <line x1="47" y1="94" x2="47" y2="99" stroke="#e3b341" stroke-width="2"/>
+        <line x1="52" y1="94" x2="52" y2="99" stroke="#e3b341" stroke-width="2"/>
+        <line x1="57" y1="94" x2="57" y2="99" stroke="#e3b341" stroke-width="2"/>
+        <line x1="63" y1="94" x2="63" y2="99" stroke="#e3b341" stroke-width="2"/>
+        <line x1="68" y1="94" x2="68" y2="99" stroke="#e3b341" stroke-width="2"/>
+        <line x1="73" y1="94" x2="73" y2="99" stroke="#e3b341" stroke-width="2"/>
+      </svg>
+    </div>
+  </div>`;
+}
+
+function vHome(){
+  $("#app").innerHTML=`<div class="wrap hero">
+    <div>
+      <h1>Find your barber. Pick your time.</h1>
+      <p>Compare prices at Pune shops, choose your services and book a slot without calling ahead.</p>
+    </div>
+    ${barberEmblemSVG()}
+  </div>
+<section class="blk" id="shops"><div class="wrap">
+  <h2>Barber shops</h2>
+  <form class="search-bar-row" onsubmit="event.preventDefault();applySearch($('#q').value,false)">
+    <input id="q" placeholder="Search by shop, service or hairstyle..." aria-label="Search by shop, service or hairstyle" value="${esc(q)}" oninput="applySearch(this.value,false)">
+    <button class="btn" type="submit">Search</button>
+    <select id="sortSel" aria-label="Sort shops" onchange="setSort(this.value)">
+      <option value="" ${sort===""?"selected":""}>Sort: Recommended</option>
+      <option value="low" ${sort==="low"?"selected":""}>Price: low to high</option>
+      <option value="high" ${sort==="high"?"selected":""}>Price: high to low</option>
+    </select>
+  </form>
+  <div class="filter-status" id="activeFilterWrap"></div>
+  <div class="cards" id="cards"></div>
+</div></section>
+<section class="blk"><div class="wrap"><h2>Popular hairstyles</h2><p class="muted">Click any hairstyle below to filter the shops offering that look.</p><div class="styles">${STYLES.map(s=>{
+    const matchingShops=db.shops.filter(sh=>(sh.styles||[]).includes(s[0]));
+    const minP=matchingShops.length?Math.min(...matchingShops.map(sh=>sh.prices["Hair styling"]||from(sh))):null;
+    const priceTag=minP!=null?`<div class="from" style="margin-top:8px;font-size:.95rem">From ₹${minP}</div>`:"";
+    return `<button type="button" class="style-card ${q.trim().toLowerCase()===s[0].toLowerCase()?"active":""}" data-style="${esc(s[0])}" onclick="selectPopularStyle('${esc(s[0])}')"><h3>${esc(s[0])}</h3><p class="muted" style="margin:0">${esc(s[1])}</p>${priceTag}<span class="cta">Show shops with ${esc(s[0])} →</span></button>`;
+  }).join("")}</div></div></section>
+<section class="blk"><div class="wrap"><h2>How it works</h2><div class="steps"><div class="card"><h3>1. Discover</h3><p class="muted" style="margin:0">Browse shops and compare service prices.</p></div><div class="card"><h3>2. Choose</h3><p class="muted" style="margin:0">Pick one or more services and select your slot.</p></div><div class="card"><h3>3. Book</h3><p class="muted" style="margin:0">Enter your details and confirm your appointment.</p></div></div></div></section>`;
+  renderFilterBar();
+  cards();
+}
+
+function selectPopularStyle(styleName){
+  applySearch(styleName,true);
+}
+
+function cards(){
+  const term=q.trim().toLowerCase();
+  let l=db.shops.filter(s=>{
+    const hay=(s.name+" "+s.city+" "+Object.keys(s.prices).join(" ")+" "+(s.styles||[]).join(" ")).toLowerCase();
+    return hay.includes(term);
+  });
+
+  if(sort==="low"){
+    l.sort((a,b)=>from(a)-from(b));
+  }else if(sort==="high"){
+    l.sort((a,b)=>maxPrice(b)-maxPrice(a));
+  }else{
+    l.sort((a,b)=>(b.styles||[]).length-(a.styles||[]).length||a.id-b.id);
+  }
+
+  $("#cards").innerHTML=l.length?l.map(s=>{
+    const serviceEntries=Object.entries(s.prices);
+    const styleList=[...(s.styles||[])];
+
+    serviceEntries.sort(([kA,pA],[kB,pB])=>{
+      const mA=term&&kA.toLowerCase().includes(term)?1:0;
+      const mB=term&&kB.toLowerCase().includes(term)?1:0;
+      if(mA!==mB)return mB-mA;
+      if(sort==="high")return pB-pA;
+      return pA-pB;
+    });
+
+    styleList.sort((a,b)=>{
+      const mA=term&&a.toLowerCase().includes(term)?1:0;
+      const mB=term&&b.toLowerCase().includes(term)?1:0;
+      return mB-mA;
+    });
+
+    const serviceChips=serviceEntries.map(([k,v])=>{
+      const isMatch=term&&k.toLowerCase().includes(term);
+      return `<span class="chip ${isMatch?"match":""}">${esc(k)} ₹${v}</span>`;
+    }).join("");
+
+    const styleChips=styleList.map(st=>{
+      const isMatch=term&&st.toLowerCase().includes(term);
+      const stPrice=s.prices["Hair styling"]!=null?` ₹${s.prices["Hair styling"]}`:"";
+      return `<span class="chip style-chip ${isMatch?"match":""}">✂ ${esc(st)}${stPrice}</span>`;
+    }).join("");
+
+    const chipsHTML=sort===""
+      ? `<div class="chips">${styleChips}</div><div class="chips" style="margin-top:4px">${serviceChips}</div>`
+      : `<div class="chips">${serviceChips}</div><div class="chips" style="margin-top:4px">${styleChips}</div>`;
+
+    const priceBadge=sort==="high"?`Up to ₹${maxPrice(s)}`:`From ₹${from(s)}`;
+
+    return `<article class="card"><div class="top"><div class="shop-title"><h3>${esc(s.name)}</h3><span class="shop-city">${esc(s.city)}</span></div><span class="from">${priceBadge}</span></div>${chipsHTML}<div class="card-actions"><button class="btn" onclick="pick(${s.id})">Book this barber</button></div></article>`;
+  }).join(""):'<p class="muted">No shops match your search. Try a different shop name, service, or hairstyle.</p>';
+}
+
+function pick(id){
+  D=nd();
+  D.shop=String(id);
+  location.hash="book";
+  if(location.hash=="#book")route();
+}
+
+/* BOOKING */
+let calView=(()=>{const d=new Date();return{year:d.getFullYear(),month:d.getMonth()}})();
+let phoneInvalid=false;
+let styleInvalid=false;
+let D=nd();
+
+function nd(){
+  const d=new Date();
+  calView={year:d.getFullYear(),month:d.getMonth()};
+  phoneInvalid=false;
+  styleInvalid=false;
+  return{step:0,shop:"",services:[],style:"",date:"",time:"",name:"",phone:"",notes:"",done:null};
+}
+const steps=()=>["shop","service","date","time","details","review"];
+const opt=(k,v,html)=>`<button type="button" class="opt ${D[k]===v?"sel":""}" data-k="${k}" data-v="${esc(v)}">${html}</button>`;
+
+function renderCalendar(){
+  const y=calView.year,m=calView.month;
+  const now=new Date();
+  const minYear=now.getFullYear(),minMonth=now.getMonth();
+  const canPrev=(y>minYear)||(y===minYear&&m>minMonth);
+  const firstDow=new Date(y,m,1).getDay();
+  const daysInMonth=new Date(y,m+1,0).getDate();
+  const todayStr=today();
+
+  let cells=DAYS_SHORT.map(d=>`<div class="cal-dow">${d}</div>`).join("");
+  for(let i=0;i<firstDow;i++)cells+=`<div class="cal-empty"></div>`;
+  for(let day=1;day<=daysInMonth;day++){
+    const iso=`${y}-${String(m+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+    const isPast=iso<todayStr;
+    const isToday=iso===todayStr;
+    const isSel=iso===D.date;
+    const cls=["cal-day",isToday?"today":"",isSel?"sel":""].filter(Boolean).join(" ");
+    cells+=`<button type="button" class="${cls}" ${isPast?"disabled":""} onclick="pickCalDate('${iso}')">${day}</button>`;
+  }
+
+  const selectedLabel=D.date?fmt(D.date):`${MONTHS_FULL[m]} ${y} — Tap a day`;
+  let statusNote="";
+  if(D.date===todayStr){
+    const rem=availableSlotsFor(D.shop,todayStr).length;
+    if(rem===0){
+      statusNote=`<div class="cal-status-note warn">No available slots today — slots must be booked at least 30 minutes in advance. Please choose another date.</div>`;
+    }else{
+      statusNote=`<div class="cal-status-note ok">${rem} slot${rem===1?"":"s"} still available today.</div>`;
+    }
+  }
+
+  return `<div class="cal-box">
+    <div class="cal-selected-bar"><span>Selected Date</span><span class="val">${selectedLabel}</span></div>
+    ${statusNote}
+    <div class="cal-head">
+      <button type="button" class="cal-nav" onclick="shiftMonth(-1)" ${canPrev?"":"disabled"}>← Prev</button>
+      <div class="cal-month">${MONTHS_FULL[m]} ${y}</div>
+      <button type="button" class="cal-nav" onclick="shiftMonth(1)">Next →</button>
+    </div>
+    <div class="cal-grid">${cells}</div>
+    <div class="cal-legend">
+      <span><i class="dot g"></i>Today</span>
+      <span><i class="dot y"></i>Selected</span>
+    </div>
+  </div>`;
+}
+
+function shiftMonth(delta){
+  let m=calView.month+delta,y=calView.year;
+  if(m<0){m=11;y--}
+  if(m>11){m=0;y++}
+  const now=new Date();
+  if(y<now.getFullYear()||(y===now.getFullYear()&&m<now.getMonth()))return;
+  calView={year:y,month:m};
+  vBook();
+}
+
+function pickCalDate(iso){
+  if(iso<today())return;
+  D.date=iso;
+  D.time="";
+  err("");
+  vBook();
+}
+
+function toggleService(name){
+  const idx=D.services.indexOf(name);
+  if(idx>-1){
+    D.services.splice(idx,1);
+  }else{
+    D.services.push(name);
+  }
+  if(!D.services.includes("Hair styling")){
+    D.style="";
+    styleInvalid=false;
+  }
+  err("");
+  vBook();
+}
+
+function vBook(){
+  const st=steps(),k=st[D.step],s=shop(D.shop);
+  if(D.done)return conf();
+  const hasHairStyling=D.services.includes("Hair styling");
+  let h=`<div class="narrow page"><h2>Book an appointment</h2><div class="muted">Step ${D.step+1} of ${st.length}</div><div class="bar"><i style="width:${(D.step+1)/st.length*100}%"></i></div>`;
+  if(k=="shop")h+=`<h3>Choose a barber shop</h3><div class="opts">${db.shops.map(x=>opt("shop",String(x.id),`<span>${esc(x.name)} <small class="muted">· ${esc(x.city)}</small></span><span class="muted">from ₹${from(x)}</span>`)).join("")}</div>`;
+  if(k=="service"){
+    const svcEntries=Object.entries(s.prices);
+    const total=totalFor(s,D.services);
+    h+=`<h3>Choose services at ${esc(s.name)}</h3><p class="muted" style="margin-top:-4px">Select one or more services.</p><div class="opts">${svcEntries.map(([n,p])=>{
+      const sel=D.services.includes(n);
+      return `<button type="button" class="opt ${sel?"sel":""}" onclick="toggleService('${esc(n)}')"><span><span class="chk">${sel?"✓":""}</span>${esc(n)}</span><span>₹${p}</span></button>`;
+    }).join("")}</div>${D.services.length?`<div class="total-bar"><span>Selected (${D.services.length} service${D.services.length>1?"s":""})</span><span class="amt">Total: ₹${total}</span></div>`:""}`;
+  }
+  if(k=="date")h+=`<h3>Choose a date</h3>${renderCalendar()}`;
+  if(k=="time")h+=`<h3>Pick a time on ${fmt(D.date)}</h3><div class="slots">${SLOTS.map(sl=>`<button type="button" class="opt ${D.time===sl.label?"sel":""}" data-k="time" data-v="${sl.label}" ${free(D.shop,D.date,sl)?"":"disabled"}>${sl.label}</button>`).join("")}</div>`;
+  if(k=="details"){
+    h+=`<h3>Your details</h3>
+    <label for="n">Name</label>
+    <input id="n" value="${esc(D.name)}" oninput="D.name=this.value" autocomplete="name" placeholder="Enter your full name">
+    <label for="p">Phone number (10 digits)</label>
+    <input id="p" class="${phoneInvalid?"input-invalid":""}" type="tel" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" value="${esc(D.phone)}" oninput="onPhoneInput(this)" autocomplete="tel" placeholder="Enter 10-digit mobile number">
+    <div class="field-err" id="phoneErr" role="alert">${phoneInvalid?"Please enter valid phone number":""}</div>
+    ${hasHairStyling?`<label for="st">Hair styling preference</label><input id="st" class="${styleInvalid?"input-invalid":""}" value="${esc(D.style)}" oninput="onStyleInput(this)" placeholder="e.g. Low Fade, Textured Crop, Pompadour, Classic Taper"><div class="field-err" id="styleErr" role="alert">${styleInvalid?"Please specify your hair styling preference.":""}</div>`:""}
+    <label for="o">Additional notes (optional)</label>
+    <input id="o" value="${esc(D.notes)}" oninput="D.notes=this.value" placeholder="e.g. short on top, light beard trim">`;
+  }
+  if(k=="review")h+=`<h3>Review your booking</h3><dl class="sum">${summary(D)}</dl>`;
+  h+=`<p class="err" id="err" role="alert"></p><div class="row"><button type="button" class="btn ghost" onclick="back()" ${D.step?"":"disabled"}>Back</button><button type="button" class="btn" onclick="next()">${k=="review"?"Submit booking":"Next"}</button></div></div>`;
+  $("#app").innerHTML=h;
+}
+
+function onPhoneInput(el){
+  const digits=el.value.replace(/[^0-9]/g,"").slice(0,10);
+  el.value=digits;
+  D.phone=digits;
+  if(digits.length===10){
+    phoneInvalid=false;
+    el.classList.remove("input-invalid");
+    const pe=$("#phoneErr");
+    if(pe)pe.textContent="";
+  }
+}
+
+function onStyleInput(el){
+  D.style=el.value;
+  if(el.value.trim()){
+    styleInvalid=false;
+    el.classList.remove("input-invalid");
+    const se=$("#styleErr");
+    if(se)se.textContent="";
+  }
+}
+
+const summary=b=>{
+  const s=shop(b.shop);
+  const showStyle=b.services.includes("Hair styling")&&b.style.trim();
+  const svcText=b.services.map(n=>`${esc(n)} (₹${s.prices[n]})`).join(", ");
+  const total=totalFor(s,b.services);
+  return `<dt>Shop</dt><dd>${esc(s.name)}, ${esc(s.city)}</dd><dt>Services</dt><dd>${svcText}</dd>${showStyle?`<dt>Hair styling</dt><dd>${esc(b.style.trim())}</dd>`:""}<dt>Date</dt><dd>${fmtLongHTML(b.date)}</dd><dt>Time</dt><dd>${b.time}</dd><dt>Name</dt><dd>${esc(b.name)}</dd><dt>Phone</dt><dd>${esc(b.phone)}</dd><dt>Total Price</dt><dd>₹${total}</dd>${b.notes.trim()?`<dt>Notes</dt><dd>${esc(b.notes.trim())}</dd>`:""}`;
+};
+
+function back(){if(D.step>0){phoneInvalid=false;styleInvalid=false;D.step--;vBook()}}
+function err(m){$("#err").textContent=m}
+
+function next(){
+  const k=steps()[D.step];
+  if(k=="shop"&&!D.shop)return err("Select a barber shop to continue.");
+  if(k=="service"&&D.services.length===0)return err("Select at least one service to continue.");
+  if(k=="date"){
+    if(!D.date)return err("Select a date from the calendar to continue.");
+    if(D.date<today())return err("Choose today or a later date.");
+    if(availableSlotsFor(D.shop,D.date).length===0){
+      return err("No available slots on this date. Please pick another date.");
+    }
+  }
+  if(k=="time"){
+    if(!D.time)return err("Select an available time to continue.");
+    const slotObj=SLOTS.find(sl=>sl.label===D.time);
+    if(!slotObj||!free(D.shop,D.date,slotObj)){
+      D.time="";
+      vBook();
+      return err("That time slot has passed or is unavailable. Pick another time.");
+    }
+  }
+  if(k=="details"){
+    err("");
+    let hasErr=false;
+    if(!D.name.trim()){
+      err("Enter your name.");
+      hasErr=true;
+    }
+    const cleanPhone=D.phone.replace(/[^0-9]/g,"");
+    if(cleanPhone.length!==10){
+      phoneInvalid=true;
+      const pEl=$("#p");
+      const pe=$("#phoneErr");
+      if(pEl)pEl.classList.add("input-invalid");
+      if(pe)pe.textContent="Please enter valid phone number";
+      hasErr=true;
+    }else{
+      phoneInvalid=false;
+      D.phone=cleanPhone;
+    }
+    if(D.services.includes("Hair styling")&&!D.style.trim()){
+      styleInvalid=true;
+      const sEl=$("#st");
+      const se=$("#styleErr");
+      if(sEl)sEl.classList.add("input-invalid");
+      if(se)se.textContent="Please specify your hair styling preference.";
+      hasErr=true;
+    }else{
+      styleInvalid=false;
+    }
+    if(hasErr)return;
+  }
+  if(k=="review")return submit();
+  D.step++;
+  vBook();
+}
+
+function buildMailto(b){
+  const s=shop(b.shop);
+  const total=totalFor(s,b.services);
+  const svcList=b.services.map(n=>`${n} (₹${s.prices[n]})`).join(", ");
+  const subject=`New Booking: ${b.name} — ${fmt(b.date)} at ${b.time}`;
+  const body=[
+    `Shop: ${s.name}, ${s.city}`,
+    `Services: ${svcList}`,
+    `Total Price: ₹${total}`,
+    b.style?`Hair Styling Preference: ${b.style}`:null,
+    `Date: ${fmt(b.date)}`,
+    `Time: ${b.time}`,
+    `Customer Name: ${b.name}`,
+    `Phone: ${b.phone}`,
+    b.notes?`Notes: ${b.notes}`:null
+  ].filter(Boolean).join("\n");
+  return `mailto:${OWNER_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+function sendBookingEmail(b){
+  if(!OWNER_EMAIL||OWNER_EMAIL==="YOUR_EMAIL@example.com"){
+    return Promise.resolve({ok:false,reason:"unconfigured"});
+  }
+  const s=shop(b.shop);
+  const total=totalFor(s,b.services);
+  const svcList=b.services.map(n=>`${n} (₹${s.prices[n]})`).join(", ");
+  const payload={
+    _subject:`New Booking: ${b.name} — ${fmt(b.date)} at ${b.time}`,
+    _template:"table",
+    Shop:`${s.name}, ${s.city}`,
+    Services:svcList,
+    "Total Price":`₹${total}`,
+    "Hair Styling Preference":b.style||"N/A",
+    Date:fmt(b.date),
+    Time:b.time,
+    "Customer Name":b.name,
+    Phone:b.phone,
+    Notes:b.notes||"None"
+  };
+  const controller=typeof AbortController!=="undefined"?new AbortController():null;
+  const timer=setTimeout(()=>{if(controller)controller.abort();},6000);
+  return fetch(`https://formsubmit.co/ajax/${encodeURIComponent(OWNER_EMAIL)}`,{
+    method:"POST",
+    headers:{"Content-Type":"application/json","Accept":"application/json"},
+    body:JSON.stringify(payload),
+    signal:controller?controller.signal:undefined
+  })
+  .then(async r=>{
+    clearTimeout(timer);
+    if(!r.ok)return{ok:false,reason:"http"};
+    try{
+      const data=await r.json();
+      if(data&&data.success==="false")return{ok:false,reason:"activate"};
+    }catch(e){}
+    return{ok:true};
+  })
+  .catch(err=>{
+    clearTimeout(timer);
+    return{ok:false,reason:err&&err.name==="AbortError"?"timeout":"network"};
+  });
+}
+
+function submit(){
+  const slotObj=SLOTS.find(sl=>sl.label===D.time);
+  if(!slotObj||!free(D.shop,D.date,slotObj)){
+    D.time="";
+    D.step=steps().indexOf("time");
+    vBook();
+    return err("That time is no longer available. Choose another time.");
+  }
+  const b={
+    shop:+D.shop,
+    services:[...D.services],
+    style:D.services.includes("Hair styling")?D.style.trim():"",
+    date:D.date,
+    time:D.time,
+    name:D.name.trim(),
+    phone:D.phone.trim(),
+    notes:D.notes.trim()
+  };
+  const btn=document.querySelector(".row .btn:not(.ghost)");
+  if(btn){btn.disabled=true;btn.textContent="Submitting...";}
+  let finished=false;
+  const finish=status=>{
+    if(finished)return;
+    finished=true;
+    b.emailStatus=status;
+    db.bookings.push(b);
+    save();
+    D.done=b;
+    vBook();
+  };
+  const safetyTimer=setTimeout(()=>finish("timeout"),7000);
+  sendBookingEmail(b).then(res=>{
+    clearTimeout(safetyTimer);
+    finish(res.ok?"sent":res.reason);
+  }).catch(()=>{
+    clearTimeout(safetyTimer);
+    finish("network");
+  });
+}
+
+function conf(){
+  const b=D.done;
+  const isSent=b.emailStatus==="sent";
+  const note=isSent
+    ? `A copy of this booking has been emailed to ${esc(OWNER_EMAIL)}.`
+    : "Your booking is saved locally. Automatic email couldn't complete from this browser/network — you can send it right now with the button below.";
+  const mailBtn=isSent?"":`<a class="btn ghost" href="${buildMailto(b)}" style="text-align:center">Send via Email App</a>`;
+  $("#app").innerHTML=`<div class="narrow page"><h2>Booking submitted</h2><p class="muted">${note}</p><div class="card"><dl class="sum">${summary(b)}</dl></div><div class="row" style="flex-wrap:wrap"><button type="button" class="btn ghost" onclick="D=nd();vBook()">Book another</button>${mailBtn}<a class="btn" href="#home">Back to home</a></div></div>`;
+}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-k]");
+  if(!b||b.disabled)return;
+  const k=b.dataset.k;
+  D[k]=b.dataset.v;
+  if(k=="shop"){D.services=[];D.style="";}
+  vBook();
+});
+
+route();
+</script>
+</body>
+</html>
