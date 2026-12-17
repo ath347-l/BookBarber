@@ -132,7 +132,7 @@ const MONTHS_SHORT=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct",
 const MONTHS_FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const DAYS_SHORT=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const OWNER_EMAIL="tadasatharva@gmail.com";
-const KEY="bb_v10",$=s=>document.querySelector(s);
+const KEY="bb_v11",$=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const seed=()=>({
@@ -628,44 +628,50 @@ function buildMailto(b){
 
 function sendBookingEmail(b){
   if(!OWNER_EMAIL||OWNER_EMAIL==="YOUR_EMAIL@example.com"){
-    return Promise.resolve({ok:false,reason:"unconfigured"});
+    return Promise.resolve({ok:false,reason:"unconfigured",detail:"OWNER_EMAIL is not set."});
   }
   const s=shop(b.shop);
   const total=totalFor(s,b.services);
   const svcList=b.services.map(n=>`${n} (₹${s.prices[n]})`).join(", ");
-  const payload={
-    _subject:`New Booking: ${b.name} — ${fmt(b.date)} at ${b.time}`,
-    _template:"table",
-    Shop:`${s.name}, ${s.city}`,
-    Services:svcList,
-    "Total Price":`₹${total}`,
-    "Hair Styling Preference":b.style||"N/A",
-    Date:fmt(b.date),
-    Time:b.time,
-    "Customer Name":b.name,
-    Phone:b.phone,
-    Notes:b.notes||"None"
-  };
+  const fd=new FormData();
+  fd.append("_subject",`New Booking: ${b.name} — ${fmt(b.date)} at ${b.time}`);
+  fd.append("_template","table");
+  fd.append("_captcha","false");
+  fd.append("Shop",`${s.name}, ${s.city}`);
+  fd.append("Services",svcList);
+  fd.append("Total Price",`₹${total}`);
+  fd.append("Hair Styling Preference",b.style||"N/A");
+  fd.append("Date",fmt(b.date));
+  fd.append("Time",b.time);
+  fd.append("Customer Name",b.name);
+  fd.append("Phone",b.phone);
+  fd.append("Notes",b.notes||"None");
+
   const controller=typeof AbortController!=="undefined"?new AbortController():null;
-  const timer=setTimeout(()=>{if(controller)controller.abort();},6000);
+  const timer=setTimeout(()=>{if(controller)controller.abort();},10000);
   return fetch(`https://formsubmit.co/ajax/${encodeURIComponent(OWNER_EMAIL)}`,{
     method:"POST",
-    headers:{"Content-Type":"application/json","Accept":"application/json"},
-    body:JSON.stringify(payload),
+    headers:{"Accept":"application/json"},
+    body:fd,
     signal:controller?controller.signal:undefined
   })
   .then(async r=>{
     clearTimeout(timer);
-    if(!r.ok)return{ok:false,reason:"http"};
-    try{
-      const data=await r.json();
-      if(data&&data.success==="false")return{ok:false,reason:"activate"};
-    }catch(e){}
-    return{ok:true};
+    const text=await r.text().catch(()=>"");
+    let data=null;
+    try{data=JSON.parse(text);}catch(e){}
+    if(!r.ok){
+      return{ok:false,reason:`http_${r.status}`,detail:(data&&data.message)||text.slice(0,180)||`HTTP ${r.status}`};
+    }
+    if(data&&String(data.success)==="false"){
+      return{ok:false,reason:"activate",detail:data.message||"Form needs activation."};
+    }
+    return{ok:true,detail:(data&&data.message)||"Email accepted by FormSubmit."};
   })
   .catch(err=>{
     clearTimeout(timer);
-    return{ok:false,reason:err&&err.name==="AbortError"?"timeout":"network"};
+    const isAbort=err&&err.name==="AbortError";
+    return{ok:false,reason:isAbort?"timeout":"network",detail:isAbort?"Request timed out after 10s.":(err&&err.message)||"Network or browser blocked the request."};
   });
 }
 
@@ -690,22 +696,23 @@ function submit(){
   const btn=document.querySelector(".row .btn:not(.ghost)");
   if(btn){btn.disabled=true;btn.textContent="Submitting...";}
   let finished=false;
-  const finish=status=>{
+  const finish=(status,detail)=>{
     if(finished)return;
     finished=true;
     b.emailStatus=status;
+    b.emailDetail=detail||"";
     db.bookings.push(b);
     save();
     D.done=b;
     vBook();
   };
-  const safetyTimer=setTimeout(()=>finish("timeout"),7000);
+  const safetyTimer=setTimeout(()=>finish("timeout","Request timed out after 11s."),11000);
   sendBookingEmail(b).then(res=>{
     clearTimeout(safetyTimer);
-    finish(res.ok?"sent":res.reason);
-  }).catch(()=>{
+    finish(res.ok?"sent":res.reason,res.detail);
+  }).catch(e=>{
     clearTimeout(safetyTimer);
-    finish("network");
+    finish("network",(e&&e.message)||"Unknown error");
   });
 }
 
@@ -714,7 +721,7 @@ function conf(){
   const isSent=b.emailStatus==="sent";
   const note=isSent
     ? `A copy of this booking has been emailed to ${esc(OWNER_EMAIL)}.`
-    : "Your booking is saved locally. Automatic email couldn't complete from this browser/network — you can send it right now with the button below.";
+    : `Your booking is saved locally. Automatic email status: <strong>${esc(b.emailStatus||"error")}</strong>${b.emailDetail?` — ${esc(b.emailDetail)}`:""}`;
   const mailBtn=isSent?"":`<a class="btn ghost" href="${buildMailto(b)}" style="text-align:center">Send via Email App</a>`;
   $("#app").innerHTML=`<div class="narrow page"><h2>Booking submitted</h2><p class="muted">${note}</p><div class="card"><dl class="sum">${summary(b)}</dl></div><div class="row" style="flex-wrap:wrap"><button type="button" class="btn ghost" onclick="D=nd();vBook()">Book another</button>${mailBtn}<a class="btn" href="#home">Back to home</a></div></div>`;
 }
