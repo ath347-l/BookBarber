@@ -131,8 +131,8 @@ const SLOTS=[
 const MONTHS_SHORT=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const MONTHS_FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const DAYS_SHORT=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-const OWNER_EMAIL="tadasatharva@gmail.com";
-const KEY="bb_v13",$=s=>document.querySelector(s);
+const WEB3FORMS_KEY="dca6d17a-910e-4624-a510-2ba0ca26e798"; // Paste your key from https://web3forms.com
+const KEY="bb_v14",$=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const seed=()=>({
@@ -608,45 +608,17 @@ function next(){
 }
 
 function sendBookingEmail(b){
-  if(!OWNER_EMAIL||OWNER_EMAIL==="YOUR_EMAIL@example.com"){
-    return{ok:false,reason:"unconfigured"};
+  if(!WEB3FORMS_KEY||WEB3FORMS_KEY==="YOUR_WEB3FORMS_ACCESS_KEY"){
+    return Promise.resolve({ok:false,reason:"unconfigured"});
   }
   const s=shop(b.shop);
   const total=totalFor(s,b.services);
   const svcList=b.services.map(n=>`${n} (₹${s.prices[n]})`).join(", ");
 
-  // Create or reuse hidden iframe so the page never reloads or hangs
-  let iframe=document.getElementById("bb_mail_iframe");
-  if(!iframe){
-    iframe=document.createElement("iframe");
-    iframe.name="bb_mail_iframe";
-    iframe.id="bb_mail_iframe";
-    iframe.style.display="none";
-    document.body.appendChild(iframe);
-  }
-
-  // Build standard HTML form (application/x-www-form-urlencoded) — no CORS/timeout issues
-  const form=document.createElement("form");
-  form.method="POST";
-  form.action=`https://formsubmit.co/${OWNER_EMAIL}`;
-  form.target="bb_mail_iframe";
-  form.style.display="none";
-
-  const summaryLine=[
-    `Shop: ${s.name}, ${s.city}`,
-    `Services: ${svcList}`,
-    `Total Price: Rs. ${total}`,
-    `Hair Styling: ${b.style||"N/A"}`,
-    `Date: ${fmt(b.date)}`,
-    `Time: ${b.time}`,
-    `Name: ${b.name}`,
-    `Phone: ${b.phone}`,
-    `Notes: ${b.notes||"None"}`
-  ].join(" | ");
-
-  const fields={
-    _subject:`New Booking: ${b.name} - ${fmt(b.date)} at ${b.time}`,
-    _captcha:"false",
+  const payload={
+    access_key:WEB3FORMS_KEY,
+    subject:`New Booking: ${b.name} - ${fmt(b.date)} at ${b.time}`,
+    from_name:"BookBarber",
     Shop:`${s.name}, ${s.city}`,
     Services:svcList,
     Total_Price:`Rs. ${total}`,
@@ -655,27 +627,20 @@ function sendBookingEmail(b){
     Time:b.time,
     Customer_Name:b.name,
     Phone:b.phone,
-    Notes:b.notes||"None",
-    message:summaryLine
+    Notes:b.notes||"None"
   };
 
-  Object.entries(fields).forEach(([k,v])=>{
-    const inp=document.createElement("input");
-    inp.type="hidden";
-    inp.name=k;
-    inp.value=v;
-    form.appendChild(inp);
-  });
-
-  document.body.appendChild(form);
-  try{
-    form.submit();
-  }catch(e){
-    form.remove();
-    return{ok:false,reason:"submit_error"};
-  }
-  setTimeout(()=>form.remove(),10000);
-  return{ok:true};
+  return fetch("https://api.web3forms.com/submit",{
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      "Accept":"application/json"
+    },
+    body:JSON.stringify(payload)
+  })
+  .then(r=>r.json().catch(()=>({success:false})))
+  .then(data=>({ok:!!(data&&data.success)}))
+  .catch(()=>({ok:false,reason:"network"}));
 }
 
 function submit(){
@@ -696,12 +661,14 @@ function submit(){
     phone:D.phone.trim(),
     notes:D.notes.trim()
   };
-  const res=sendBookingEmail(b);
-  b.emailStatus=res.ok?"sent":res.reason;
-  db.bookings.push(b);
-  save();
-  D.done=b;
-  vBook();
+  const btn=document.querySelector(".row .btn:not(.ghost)");
+  if(btn){btn.disabled=true;btn.textContent="Submitting...";}
+  sendBookingEmail(b).finally(()=>{
+    db.bookings.push(b);
+    save();
+    D.done=b;
+    vBook();
+  });
 }
 
 function conf(){
