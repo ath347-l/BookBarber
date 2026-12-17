@@ -607,25 +607,6 @@ function next(){
   vBook();
 }
 
-function buildMailto(b){
-  const s=shop(b.shop);
-  const total=totalFor(s,b.services);
-  const svcList=b.services.map(n=>`${n} (₹${s.prices[n]})`).join(", ");
-  const subject=`New Booking: ${b.name} — ${fmt(b.date)} at ${b.time}`;
-  const body=[
-    `Shop: ${s.name}, ${s.city}`,
-    `Services: ${svcList}`,
-    `Total Price: ₹${total}`,
-    b.style?`Hair Styling Preference: ${b.style}`:null,
-    `Date: ${fmt(b.date)}`,
-    `Time: ${b.time}`,
-    `Customer Name: ${b.name}`,
-    `Phone: ${b.phone}`,
-    b.notes?`Notes: ${b.notes}`:null
-  ].filter(Boolean).join("\n");
-  return `mailto:${OWNER_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-}
-
 function sendBookingEmail(b){
   if(!OWNER_EMAIL||OWNER_EMAIL==="YOUR_EMAIL@example.com"){
     return{ok:false,reason:"unconfigured"};
@@ -725,12 +706,8 @@ function submit(){
 
 function conf(){
   const b=D.done;
-  const isSent=b.emailStatus==="sent";
-  const note=isSent
-    ? `Your booking has been confirmed and sent to <strong>${esc(OWNER_EMAIL)}</strong>.`
-    : `Your booking is saved locally. If the email didn't arrive, you can send it right now with the button below.`;
-  const mailBtn=`<a class="btn ghost" href="${buildMailto(b)}" style="text-align:center">Send via Email App</a>`;
-  $("#app").innerHTML=`<div class="narrow page"><h2>Booking submitted</h2><p class="muted">${note}</p><div class="card"><dl class="sum">${summary(b)}</dl></div><div class="row" style="flex-wrap:wrap"><button type="button" class="btn ghost" onclick="D=nd();vBook()">Book another</button>${mailBtn}<a class="btn" href="#home">Back to home</a></div></div>`;
+  const note="Your booking has been confirmed.";
+  $("#app").innerHTML=`<div class="narrow page"><h2>Booking submitted</h2><p class="muted">${note}</p><div class="card"><dl class="sum">${summary(b)}</dl></div><div class="row" style="flex-wrap:wrap"><button type="button" class="btn ghost" onclick="D=nd();vBook()">Book another</button><a class="btn" href="#home">Back to home</a></div></div>`;
 }
 
 document.addEventListener("click",e=>{
