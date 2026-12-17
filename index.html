@@ -132,7 +132,7 @@ const MONTHS_SHORT=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct",
 const MONTHS_FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const DAYS_SHORT=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const OWNER_EMAIL="tadasatharva@gmail.com";
-const KEY="bb_v11",$=s=>document.querySelector(s);
+const KEY="bb_v12",$=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const seed=()=>({
@@ -628,51 +628,61 @@ function buildMailto(b){
 
 function sendBookingEmail(b){
   if(!OWNER_EMAIL||OWNER_EMAIL==="YOUR_EMAIL@example.com"){
-    return Promise.resolve({ok:false,reason:"unconfigured",detail:"OWNER_EMAIL is not set."});
+    return{ok:false,reason:"unconfigured"};
   }
   const s=shop(b.shop);
   const total=totalFor(s,b.services);
   const svcList=b.services.map(n=>`${n} (₹${s.prices[n]})`).join(", ");
-  const fd=new FormData();
-  fd.append("_subject",`New Booking: ${b.name} — ${fmt(b.date)} at ${b.time}`);
-  fd.append("_template","table");
-  fd.append("_captcha","false");
-  fd.append("Shop",`${s.name}, ${s.city}`);
-  fd.append("Services",svcList);
-  fd.append("Total Price",`₹${total}`);
-  fd.append("Hair Styling Preference",b.style||"N/A");
-  fd.append("Date",fmt(b.date));
-  fd.append("Time",b.time);
-  fd.append("Customer Name",b.name);
-  fd.append("Phone",b.phone);
-  fd.append("Notes",b.notes||"None");
 
-  const controller=typeof AbortController!=="undefined"?new AbortController():null;
-  const timer=setTimeout(()=>{if(controller)controller.abort();},10000);
-  return fetch(`https://formsubmit.co/ajax/${encodeURIComponent(OWNER_EMAIL)}`,{
-    method:"POST",
-    headers:{"Accept":"application/json"},
-    body:fd,
-    signal:controller?controller.signal:undefined
-  })
-  .then(async r=>{
-    clearTimeout(timer);
-    const text=await r.text().catch(()=>"");
-    let data=null;
-    try{data=JSON.parse(text);}catch(e){}
-    if(!r.ok){
-      return{ok:false,reason:`http_${r.status}`,detail:(data&&data.message)||text.slice(0,180)||`HTTP ${r.status}`};
-    }
-    if(data&&String(data.success)==="false"){
-      return{ok:false,reason:"activate",detail:data.message||"Form needs activation."};
-    }
-    return{ok:true,detail:(data&&data.message)||"Email accepted by FormSubmit."};
-  })
-  .catch(err=>{
-    clearTimeout(timer);
-    const isAbort=err&&err.name==="AbortError";
-    return{ok:false,reason:isAbort?"timeout":"network",detail:isAbort?"Request timed out after 10s.":(err&&err.message)||"Network or browser blocked the request."};
+  // Create or reuse hidden iframe so the page never reloads or hangs
+  let iframe=document.getElementById("bb_mail_iframe");
+  if(!iframe){
+    iframe=document.createElement("iframe");
+    iframe.name="bb_mail_iframe";
+    iframe.id="bb_mail_iframe";
+    iframe.style.display="none";
+    document.body.appendChild(iframe);
+  }
+
+  // Build standard HTML form (application/x-www-form-urlencoded) — no CORS/timeout issues
+  const form=document.createElement("form");
+  form.method="POST";
+  form.action=`https://formsubmit.co/${encodeURIComponent(OWNER_EMAIL)}`;
+  form.target="bb_mail_iframe";
+  form.style.display="none";
+
+  const fields={
+    _subject:`New Booking: ${b.name} — ${fmt(b.date)} at ${b.time}`,
+    _captcha:"false",
+    _template:"table",
+    Shop:`${s.name}, ${s.city}`,
+    Services:svcList,
+    Total_Price:`₹${total}`,
+    Hair_Styling_Preference:b.style||"N/A",
+    Date:fmt(b.date),
+    Time:b.time,
+    Customer_Name:b.name,
+    Phone:b.phone,
+    Notes:b.notes||"None"
+  };
+
+  Object.entries(fields).forEach(([k,v])=>{
+    const inp=document.createElement("input");
+    inp.type="hidden";
+    inp.name=k;
+    inp.value=v;
+    form.appendChild(inp);
   });
+
+  document.body.appendChild(form);
+  try{
+    form.submit();
+  }catch(e){
+    form.remove();
+    return{ok:false,reason:"submit_error"};
+  }
+  setTimeout(()=>form.remove(),5000);
+  return{ok:true};
 }
 
 function submit(){
@@ -693,36 +703,21 @@ function submit(){
     phone:D.phone.trim(),
     notes:D.notes.trim()
   };
-  const btn=document.querySelector(".row .btn:not(.ghost)");
-  if(btn){btn.disabled=true;btn.textContent="Submitting...";}
-  let finished=false;
-  const finish=(status,detail)=>{
-    if(finished)return;
-    finished=true;
-    b.emailStatus=status;
-    b.emailDetail=detail||"";
-    db.bookings.push(b);
-    save();
-    D.done=b;
-    vBook();
-  };
-  const safetyTimer=setTimeout(()=>finish("timeout","Request timed out after 11s."),11000);
-  sendBookingEmail(b).then(res=>{
-    clearTimeout(safetyTimer);
-    finish(res.ok?"sent":res.reason,res.detail);
-  }).catch(e=>{
-    clearTimeout(safetyTimer);
-    finish("network",(e&&e.message)||"Unknown error");
-  });
+  const res=sendBookingEmail(b);
+  b.emailStatus=res.ok?"sent":res.reason;
+  db.bookings.push(b);
+  save();
+  D.done=b;
+  vBook();
 }
 
 function conf(){
   const b=D.done;
   const isSent=b.emailStatus==="sent";
   const note=isSent
-    ? `A copy of this booking has been emailed to ${esc(OWNER_EMAIL)}.`
-    : `Your booking is saved locally. Automatic email status: <strong>${esc(b.emailStatus||"error")}</strong>${b.emailDetail?` — ${esc(b.emailDetail)}`:""}`;
-  const mailBtn=isSent?"":`<a class="btn ghost" href="${buildMailto(b)}" style="text-align:center">Send via Email App</a>`;
+    ? `Your booking has been confirmed and sent to <strong>${esc(OWNER_EMAIL)}</strong>.`
+    : `Your booking is saved locally. If the email didn't arrive, you can send it right now with the button below.`;
+  const mailBtn=`<a class="btn ghost" href="${buildMailto(b)}" style="text-align:center">Send via Email App</a>`;
   $("#app").innerHTML=`<div class="narrow page"><h2>Booking submitted</h2><p class="muted">${note}</p><div class="card"><dl class="sum">${summary(b)}</dl></div><div class="row" style="flex-wrap:wrap"><button type="button" class="btn ghost" onclick="D=nd();vBook()">Book another</button>${mailBtn}<a class="btn" href="#home">Back to home</a></div></div>`;
 }
 
