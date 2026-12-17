@@ -132,7 +132,7 @@ const MONTHS_SHORT=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct",
 const MONTHS_FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const DAYS_SHORT=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const OWNER_EMAIL="tadasatharva@gmail.com";
-const KEY="bb_v12",$=s=>document.querySelector(s);
+const KEY="bb_v13",$=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const seed=()=>({
@@ -647,23 +647,35 @@ function sendBookingEmail(b){
   // Build standard HTML form (application/x-www-form-urlencoded) — no CORS/timeout issues
   const form=document.createElement("form");
   form.method="POST";
-  form.action=`https://formsubmit.co/${encodeURIComponent(OWNER_EMAIL)}`;
+  form.action=`https://formsubmit.co/${OWNER_EMAIL}`;
   form.target="bb_mail_iframe";
   form.style.display="none";
 
+  const summaryLine=[
+    `Shop: ${s.name}, ${s.city}`,
+    `Services: ${svcList}`,
+    `Total Price: Rs. ${total}`,
+    `Hair Styling: ${b.style||"N/A"}`,
+    `Date: ${fmt(b.date)}`,
+    `Time: ${b.time}`,
+    `Name: ${b.name}`,
+    `Phone: ${b.phone}`,
+    `Notes: ${b.notes||"None"}`
+  ].join(" | ");
+
   const fields={
-    _subject:`New Booking: ${b.name} — ${fmt(b.date)} at ${b.time}`,
+    _subject:`New Booking: ${b.name} - ${fmt(b.date)} at ${b.time}`,
     _captcha:"false",
-    _template:"table",
     Shop:`${s.name}, ${s.city}`,
     Services:svcList,
-    Total_Price:`₹${total}`,
+    Total_Price:`Rs. ${total}`,
     Hair_Styling_Preference:b.style||"N/A",
     Date:fmt(b.date),
     Time:b.time,
     Customer_Name:b.name,
     Phone:b.phone,
-    Notes:b.notes||"None"
+    Notes:b.notes||"None",
+    message:summaryLine
   };
 
   Object.entries(fields).forEach(([k,v])=>{
@@ -681,7 +693,7 @@ function sendBookingEmail(b){
     form.remove();
     return{ok:false,reason:"submit_error"};
   }
-  setTimeout(()=>form.remove(),5000);
+  setTimeout(()=>form.remove(),10000);
   return{ok:true};
 }
 
