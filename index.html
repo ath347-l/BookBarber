@@ -131,8 +131,12 @@ const SLOTS=[
 const MONTHS_SHORT=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const MONTHS_FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const DAYS_SHORT=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-const WEB3FORMS_KEY="dca6d17a-910e-4624-a510-2ba0ca26e798"; // Paste your key from https://web3forms.com
-const KEY="bb_v15",$=s=>document.querySelector(s);
+const WEB3FORMS_KEY="dca6d17a-910e-4624-a510-2ba0ca26e798";
+// EmailJS config (for sending automatic confirmation copy to the customer's email)
+const EMAILJS_PUBLIC_KEY="YOUR_EMAILJS_PUBLIC_KEY";
+const EMAILJS_SERVICE_ID="YOUR_EMAILJS_SERVICE_ID";
+const EMAILJS_TEMPLATE_ID="YOUR_EMAILJS_TEMPLATE_ID";
+const KEY="bb_v16",$=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const seed=()=>({
@@ -673,6 +677,44 @@ function sendBookingEmail(b){
   .catch(()=>({ok:false,reason:"network"}));
 }
 
+function sendCustomerConfirmationEmail(b){
+  if(
+    !b.email ||
+    !EMAILJS_PUBLIC_KEY || EMAILJS_PUBLIC_KEY==="YOUR_EMAILJS_PUBLIC_KEY" ||
+    !EMAILJS_SERVICE_ID || EMAILJS_SERVICE_ID==="YOUR_EMAILJS_SERVICE_ID" ||
+    !EMAILJS_TEMPLATE_ID || EMAILJS_TEMPLATE_ID==="YOUR_EMAILJS_TEMPLATE_ID"
+  ){
+    return Promise.resolve({ok:false,reason:"unconfigured"});
+  }
+  const s=shop(b.shop);
+  const total=totalFor(s,b.services);
+  const svcList=b.services.map(n=>`${n} (Rs. ${s.prices[n]})`).join(", ");
+
+  return fetch("https://api.emailjs.com/api/v1.0/email/send",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      service_id:EMAILJS_SERVICE_ID,
+      template_id:EMAILJS_TEMPLATE_ID,
+      user_id:EMAILJS_PUBLIC_KEY,
+      template_params:{
+        to_email:b.email,
+        to_name:b.name,
+        shop:`${s.name}, ${s.city}`,
+        services:svcList,
+        total_price:`Rs. ${total}`,
+        hair_styling:b.style||"N/A",
+        date:fmt(b.date),
+        time:b.time,
+        phone:b.phone,
+        notes:b.notes||"None"
+      }
+    })
+  })
+  .then(r=>({ok:r.ok}))
+  .catch(()=>({ok:false,reason:"network"}));
+}
+
 function submit(){
   const slotObj=SLOTS.find(sl=>sl.label===D.time);
   if(!slotObj||!free(D.shop,D.date,slotObj)){
@@ -694,7 +736,10 @@ function submit(){
   };
   const btn=document.querySelector(".row .btn:not(.ghost)");
   if(btn){btn.disabled=true;btn.textContent="Submitting...";}
-  sendBookingEmail(b).finally(()=>{
+  Promise.allSettled([
+    sendBookingEmail(b),
+    sendCustomerConfirmationEmail(b)
+  ]).finally(()=>{
     db.bookings.push(b);
     save();
     D.done=b;
